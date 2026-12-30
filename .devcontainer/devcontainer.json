@@ -15,10 +15,11 @@
         "files.autoSave": "onFocusChange",
         "clangd.path": "clangd",
         "clangd.arguments": [
-          "--clang-tidy",
           "--header-insertion=never",
           "--compile-commands-dir=${workspaceFolder}/build",
-          "--query-driver=/nix/store/*/bin/*"
+          "--query-driver=/nix/store/*/bin/*",
+          "--pch-storage=memory",
+          "--completion-parse=always"
         ],
         "[cpp]": {
           "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd",
