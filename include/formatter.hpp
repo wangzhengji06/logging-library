@@ -1,6 +1,7 @@
 #pragma once
 
 #include <log_msg.hpp>
+#include <string_view>
 
 #include <chrono>
 #include <filesystem>
@@ -15,6 +16,36 @@ namespace detail {
 
 [[nodiscard]] inline auto time_in_ms(const LogMsg &msg) {
     return std::chrono::floor<std::chrono::milliseconds>(msg.time);
+}
+
+[[nodiscard]] inline std::string json_escape(std::string_view text) {
+    std::string result;
+    result.reserve(text.size());
+
+    for (unsigned char c : text) {
+        switch (c) {
+        case '"':
+            result += R"(\")";
+            break;
+        case '\\':
+            result += R"(\\)";
+            break;
+        case '\n':
+            result += R"(\n)";
+            break;
+        case '\t':
+            result += R"(\t)";
+            break;
+        default:
+            if (c < 32) {
+                result += std::format("\\u{:04x}", c);
+            } else {
+                result += static_cast<char>(c);
+            }
+        }
+    }
+
+    return result;
 }
 } // namespace detail
 
@@ -56,7 +87,11 @@ class JsonFormatter : public Formatter {
   public:
     [[nodiscard]] std::string format(const LogMsg &msg) const override {
         // TODO
-        (void)msg;
-        return {};
+        const auto time = detail::time_in_ms(msg);
+        return std::format("{{\"time\":\"{:%FT%T}Z\",\"level\":\"{}\",\"file\":\"{}\",\"line\":{},"
+                           "\"text\":\"{}\"}}",
+                           time, to_string(msg.level),
+                           detail::json_escape(detail::file_name_of(msg)), msg.where.line(),
+                           detail::json_escape(msg.text));
     }
 };
